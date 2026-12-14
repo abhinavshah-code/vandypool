@@ -39,7 +39,7 @@ before leaving. Gender is never shown to anyone.
 ### 1. Supabase (database and sign-in)
 
 1. Make a free account at [supabase.com](https://supabase.com) and create a project.
-2. Open **SQL Editor**, and run each file in `supabase/migrations/` **in order** (paste the
+2. Open **SQL Editor**, paste all of `supabase/setup-all.sql`, and click Run (or run each file in `supabase/migrations/` **in order**, pasting the
    file's contents, click Run). Or, with the Supabase CLI: `supabase link` then `supabase db push`.
 3. **Authentication → Sign In / Providers → Email**: keep Email on. Set the email OTP length to 6.
 4. **Authentication → Emails → Templates → Magic Link**: replace the body with something
