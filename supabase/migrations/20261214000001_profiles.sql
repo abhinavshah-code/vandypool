@@ -66,7 +66,8 @@ create policy "You can edit your private details"
 
 -- Profile photos: anyone signed in can view; you can only upload into your own folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('avatars', 'avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp']);
+values ('avatars', 'avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
 
 create policy "You can upload your own photo"
   on storage.objects for insert to authenticated

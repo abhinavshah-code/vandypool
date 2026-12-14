@@ -12,7 +12,8 @@ alter table public.group_members add column paid_at timestamptz;
 -- Receipts are private: only members of that group can see them.
 -- Files are stored as <group id>/<file name>.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('receipts', 'receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
+values ('receipts', 'receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic'])
+on conflict (id) do nothing;
 
 create policy "Group members can see their receipts"
   on storage.objects for select to authenticated

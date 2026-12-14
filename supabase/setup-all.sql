@@ -1,5 +1,6 @@
 -- All VandyPool database setup in one file (the migrations in order).
 -- Paste this whole file into Supabase > SQL Editor and click Run, once.
+-- If it fails partway, run supabase/reset.sql first, then this again.
 
 -- ===== supabase/migrations/20261214000001_profiles.sql =====
 -- Step 1: sign-in and profiles.
@@ -70,7 +71,8 @@ create policy "You can edit your private details"
 
 -- Profile photos: anyone signed in can view; you can only upload into your own folder.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('avatars', 'avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp']);
+values ('avatars', 'avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do nothing;
 
 create policy "You can upload your own photo"
   on storage.objects for insert to authenticated
@@ -683,7 +685,8 @@ alter table public.group_members add column paid_at timestamptz;
 -- Receipts are private: only members of that group can see them.
 -- Files are stored as <group id>/<file name>.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('receipts', 'receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic']);
+values ('receipts', 'receipts', false, 10485760, array['image/jpeg', 'image/png', 'image/webp', 'image/heic'])
+on conflict (id) do nothing;
 
 create policy "Group members can see their receipts"
   on storage.objects for select to authenticated
