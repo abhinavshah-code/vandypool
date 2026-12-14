@@ -45,6 +45,23 @@ export async function proxy(request: NextRequest) {
   // Refreshes the session cookie if needed. Don't put code between
   // createServerClient and this call.
   const { data } = await supabase.auth.getClaims();
+
+  // Sign-in link from the email: Supabase sends people back to the site with
+  // ?code=..., which we swap for a session here.
+  const code = request.nextUrl.searchParams.get("code");
+  if (request.nextUrl.pathname === "/" && code) {
+    const { error } = await supabase.auth.exchangeCodeForSession(code);
+    const url = request.nextUrl.clone();
+    url.search = "";
+    url.pathname = error ? "/" : "/home";
+    if (error) url.searchParams.set("error", "link");
+    const redirect = NextResponse.redirect(url);
+    response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
+    response.headers.forEach((value, key) => {
+      if (key.toLowerCase() !== "set-cookie") redirect.headers.set(key, value);
+    });
+    return redirect;
+  }
   const signedIn = Boolean(data?.claims);
   const path = request.nextUrl.pathname;
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + "/"));
