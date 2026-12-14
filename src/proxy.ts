@@ -5,6 +5,21 @@ import { NextResponse, type NextRequest } from "next/server";
 const PUBLIC_PATHS = ["/", "/policy", "/auth", "/share", "/api/cron"];
 
 export async function proxy(request: NextRequest) {
+  // A clear message instead of a bare "Internal Server Error" when the
+  // Supabase settings haven't been added (or the site wasn't redeployed after).
+  const missing = [
+    !process.env.NEXT_PUBLIC_SUPABASE_URL && "NEXT_PUBLIC_SUPABASE_URL",
+    !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY && "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
+  ].filter(Boolean);
+  if (missing.length) {
+    return new NextResponse(
+      `VandyPool setup: missing environment variable(s): ${missing.join(", ")}.\n` +
+        "Add them in Vercel (Settings > Environment Variables), then redeploy " +
+        "(Deployments > ... > Redeploy).",
+      { status: 500, headers: { "content-type": "text/plain" } },
+    );
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
