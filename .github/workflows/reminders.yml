@@ -1,0 +1,19 @@
+# Sends ride reminders and payment reminders every 10 minutes.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   SITE_URL     e.g. https://vandypool.vercel.app
+#   CRON_SECRET  the same value as CRON_SECRET in Vercel
+name: Reminders
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send due reminders
+        run: |
+          if [ -z "${{ secrets.SITE_URL }}" ]; then echo "SITE_URL not set, skipping"; exit 0; fi
+          curl --fail --silent --show-error \
+            -H "Authorization: Bearer ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.SITE_URL }}/api/cron/reminders"

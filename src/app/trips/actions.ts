@@ -1,6 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { notifyGroup, notifyUsers } from "@/lib/notify";
+import { formatWindow } from "@/lib/time";
 import { revalidatePath } from "next/cache";
 import { createClient, getUserId } from "@/lib/supabase/server";
 import { nashvilleToDate } from "@/lib/time";
@@ -57,6 +61,11 @@ export async function createTrip(_prev: TripFormState, formData: FormData): Prom
     .single();
   if (error) return { error: error.message };
 
+  // Let students whose trips match this one know, after the page loads.
+  const { data: matches } = await supabase.rpc("find_matches", { p_trip: data.id });
+  const groupIds = ((matches ?? []) as { group_id: string }[]).map((m) => m.group_id);
+  after(() => alertNewMatch(groupIds, direction, start, end));
+
   revalidatePath("/home");
   redirect(`/trips/${data.id}`);
 }
@@ -66,7 +75,20 @@ export async function cancelTrip(formData: FormData) {
   if (!userId) redirect("/");
   const id = String(formData.get("trip_id"));
   const supabase = await createClient();
+  const { data: membership } = await supabase
+    .from("group_members").select("group_id").eq("trip_id", id).maybeSingle();
+  const { data: me } = await supabase.from("profiles").select("first_name, last_initial").eq("id", userId).single();
   await supabase.rpc("cancel_trip", { p_trip: id });
+  if (membership) {
+    after(() =>
+      notifyGroup(membership.group_id, {
+        except: userId,
+        subject: "Someone left your VandyPool ride",
+        text: `${me?.first_name} ${me?.last_initial}. cancelled their trip and left your ride group. Check the group page in case the ride type or cost changed.`,
+        path: `/groups/${membership.group_id}`,
+      }),
+    );
+  }
   revalidatePath("/home");
   redirect("/home");
 }
@@ -79,6 +101,15 @@ export async function joinGroup(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.rpc("join_group", { p_trip: tripId, p_group: groupId });
   if (error) redirect(`/trips/${tripId}?error=${encodeURIComponent(error.message)}`);
+  const { data: me } = await supabase.from("profiles").select("first_name, last_initial").eq("id", userId).single();
+  after(() =>
+    notifyGroup(groupId, {
+      except: userId,
+      subject: "Someone joined your VandyPool ride",
+      text: `${me?.first_name} ${me?.last_initial}. joined your ride group. Say hi in the group chat.`,
+      path: `/groups/${groupId}`,
+    }),
+  );
   revalidatePath("/home");
   redirect(`/groups/${groupId}`);
 }
@@ -122,4 +153,37 @@ export async function previewFilters(tripId: string, gender: string, years: stri
     .rpc("count_matches_with_filters", { p_trip: tripId, p_gender: gender, p_years: years })
     .single<{ total: number; kept: number }>();
   return data ?? { total: 0, kept: 0 };
+}
+
+/**
+ * Tells the owners of trips that are still on their own that a new match was
+ * posted. At most one of these alerts per trip every 3 hours.
+ */
+async function alertNewMatch(groupIds: string[], direction: string, start: Date, end: Date) {
+  const admin = createAdminClient();
+  if (!admin || groupIds.length === 0) return;
+  const { data: members } = await admin
+    .from("group_members")
+    .select("group_id, user_id, trip_id, trips(match_alerted_at)")
+    .in("group_id", groupIds);
+  const counts = new Map<string, number>();
+  for (const m of members ?? []) counts.set(m.group_id, (counts.get(m.group_id) ?? 0) + 1);
+  const cutoff = Date.now() - 3 * 3_600_000;
+  const due = (members ?? []).filter((m) => {
+    const alerted = (m.trips as unknown as { match_alerted_at: string | null } | null)?.match_alerted_at;
+    return counts.get(m.group_id) === 1 && (!alerted || new Date(alerted).getTime() < cutoff);
+  });
+  if (!due.length) return;
+  await notifyUsers(
+    due.map((m) => m.user_id),
+    {
+      subject: "New VandyPool match for your trip",
+      text: `Another student is heading ${direction === "to_bna" ? "to" : "from"} BNA around your time (${formatWindow(start, end)}). Take a look at your matches.`,
+      path: "/home",
+    },
+  );
+  await admin
+    .from("trips")
+    .update({ match_alerted_at: new Date().toISOString() })
+    .in("id", due.map((m) => m.trip_id));
 }

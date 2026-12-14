@@ -64,3 +64,8 @@ export function todayInNashville() {
 export function hoursAgoIso(hours: number) {
   return new Date(Date.now() - hours * 3_600_000).toISOString();
 }
+
+/** Groups lock 2 hours before they leave. */
+export function isLocked(leaveAt: Date | string) {
+  return Date.now() >= new Date(leaveAt).getTime() - 2 * 3_600_000;
+}
