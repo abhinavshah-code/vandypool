@@ -34,7 +34,11 @@ export default async function ProfilePage() {
             class_year: profile?.class_year ?? "",
             photo_path: profile?.photo_path ?? "",
             phone: priv?.phone ? formatPhone(priv.phone) : "",
-            venmo: priv?.venmo ?? "",
+            pay_method: priv?.pay_method ?? "venmo",
+            pay_handle:
+              priv?.pay_method === "zelle" && priv?.pay_handle?.startsWith("+1")
+                ? formatPhone(priv.pay_handle)
+                : (priv?.pay_handle ?? ""),
             gender: priv?.gender ?? "",
           }}
         />

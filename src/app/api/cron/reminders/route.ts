@@ -60,7 +60,7 @@ export async function GET(request: NextRequest) {
     if (!due.length) continue;
     await notifyUsers(due, {
       subject: "Reminder: pay back your VandyPool booker",
-      text: "Your share of the airport ride is still unpaid. Open the group page to pay on Venmo.",
+      text: "Your share of the airport ride is still unpaid. Open the group page to pay them back.",
       path: `/groups/${g.id}`,
     });
     await admin.from("group_members").update({ payment_reminded_at: now.toISOString() })

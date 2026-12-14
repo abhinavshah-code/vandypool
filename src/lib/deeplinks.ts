@@ -47,3 +47,8 @@ export function venmoLink(username: string, amount: number, note: string) {
   const q = new URLSearchParams({ txn: "pay", amount: amount.toFixed(2), note });
   return `https://venmo.com/${encodeURIComponent(username)}?${q}`;
 }
+
+/** Opens Cash App to pay a cashtag a set amount. */
+export function cashAppLink(cashtag: string, amount: number) {
+  return "https://cash.app/" + String.fromCharCode(36) + encodeURIComponent(cashtag) + "/" + amount.toFixed(2);
+}

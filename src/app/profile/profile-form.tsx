@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { CLASS_YEARS, GENDERS } from "@/lib/constants";
+import { CLASS_YEARS, GENDERS, PAY_METHODS } from "@/lib/constants";
 import { Avatar } from "@/components/avatar";
 import { saveProfile, type ProfileFormState } from "./actions";
 
@@ -13,7 +13,8 @@ type Initial = {
   class_year: string;
   photo_path: string;
   phone: string;
-  venmo: string;
+  pay_method: string;
+  pay_handle: string;
   gender: string;
 };
 
@@ -30,6 +31,8 @@ export function ProfileForm({
   const [photoPath, setPhotoPath] = useState(initial.photo_path);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [payMethod, setPayMethod] = useState(initial.pay_method || "venmo");
+  const pay = PAY_METHODS.find((m) => m.value === payMethod) ?? PAY_METHODS[0];
 
   async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -102,15 +105,25 @@ export function ProfileForm({
         <p className="hint">Only shown to people in your confirmed ride group, and used for text alerts.</p>
       </div>
 
-      <div>
-        <label htmlFor="venmo" className="field-label">Venmo username</label>
-        <div className="flex items-center gap-2">
-          <span className="text-muted">@</span>
-          <input id="venmo" name="venmo" className="field-input" placeholder="Jordan-Kim"
-            defaultValue={initial.venmo} />
+      <fieldset>
+        <legend className="field-label">How people pay you back</legend>
+        <div className="mb-2 grid grid-cols-3 gap-2">
+          {PAY_METHODS.map((m) => (
+            <label key={m.value}
+              className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border text-sm font-semibold ${
+                payMethod === m.value ? "border-navy bg-navy text-white" : "border-line-strong bg-white"
+              }`}>
+              <input type="radio" name="pay_method" value={m.value} checked={payMethod === m.value}
+                onChange={() => setPayMethod(m.value)} className="sr-only" />
+              {m.label}
+            </label>
+          ))}
         </div>
-        <p className="hint">So your group can pay you back when you book. Shared only with your group.</p>
-      </div>
+        <label htmlFor="pay_handle" className="sr-only">{pay.hint}</label>
+        <input id="pay_handle" name="pay_handle" className="field-input" placeholder={pay.placeholder}
+          defaultValue={payMethod === initial.pay_method ? initial.pay_handle : ""} key={payMethod === initial.pay_method ? "same" : payMethod} />
+        <p className="hint">{pay.hint}. So your group can pay you back when you book. Shared only with your group.</p>
+      </fieldset>
 
       <div>
         <label htmlFor="gender" className="field-label">Gender (optional, private)</label>

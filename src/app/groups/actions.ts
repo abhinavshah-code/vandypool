@@ -81,7 +81,7 @@ export async function saveReceipt(groupId: string, path: string, totalInput: str
   await notifyGroup(groupId, {
     except: userId,
     subject: "Your VandyPool fare is ready to split",
-    text: `The receipt is in: $${total.toFixed(2)} total. Open the group page to see your share and pay on Venmo.`,
+    text: `The receipt is in: $${total.toFixed(2)} total. Open the group page to see your share and pay the booker.`,
     path: `/groups/${groupId}`,
   });
   revalidatePath(`/groups/${groupId}`);

@@ -4,7 +4,7 @@ import { createClient, getUserId } from "@/lib/supabase/server";
 import { formatDay, formatTime, isLocked } from "@/lib/time";
 import { directionsUrl, spotById } from "@/lib/spots";
 import { RIDE_TYPES, money, recommendRide } from "@/lib/rides";
-import { venmoLink } from "@/lib/deeplinks";
+import { cashAppLink, venmoLink } from "@/lib/deeplinks";
 import { formatPhone } from "@/lib/constants";
 import { Avatar } from "@/components/avatar";
 import { BottomNav } from "@/components/bottom-nav";
@@ -29,8 +29,39 @@ type Member = {
   paid_at: string | null;
   is_booker: boolean;
   phone: string | null;
-  venmo: string | null;
+  pay_method: "venmo" | "zelle" | "cashapp" | null;
+  pay_handle: string | null;
 };
+
+function PayButton({
+  method,
+  handle,
+  name,
+  amount,
+  note,
+}: {
+  method: "venmo" | "zelle" | "cashapp";
+  handle: string;
+  name: string;
+  amount: number;
+  note: string;
+}) {
+  if (method === "zelle") {
+    const shown = handle.startsWith("+1") ? formatPhone(handle) : handle;
+    return (
+      <div className="rounded-lg bg-navy/5 p-3 text-sm">
+        Pay {name} <b>{money(amount)}</b> with <b>Zelle</b> (in your bank&apos;s app) to:{" "}
+        <span className="font-semibold">{shown}</span>
+      </div>
+    );
+  }
+  const href = method === "cashapp" ? cashAppLink(handle, amount) : venmoLink(handle, amount, note);
+  return (
+    <a href={href} target="_blank" rel="noreferrer" className="btn-primary">
+      Pay {name} {money(amount)} on {method === "cashapp" ? "Cash App" : "Venmo"}
+    </a>
+  );
+}
 
 export default async function GroupPage({ params, searchParams }: PageProps<"/groups/[id]">) {
   const userId = await getUserId();
@@ -270,17 +301,16 @@ export default async function GroupPage({ params, searchParams }: PageProps<"/gr
               ) : (
                 <>
                   <p className="text-3xl font-bold">{money(myShare!)}</p>
-                  {booker?.venmo ? (
-                    <a
-                      href={venmoLink(booker.venmo, myShare!, `VandyPool ride ${toBna ? "to" : "from"} BNA ${formatDay(leaveAt)}`)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-primary"
-                    >
-                      Pay {booker.first_name} {money(myShare!)} on Venmo
-                    </a>
+                  {booker?.pay_handle ? (
+                    <PayButton
+                      method={booker.pay_method ?? "venmo"}
+                      handle={booker.pay_handle}
+                      name={booker.first_name}
+                      amount={myShare!}
+                      note={`VandyPool ride ${toBna ? "to" : "from"} BNA ${formatDay(leaveAt)}`}
+                    />
                   ) : (
-                    <p className="text-sm text-muted">{booker?.first_name} hasn&apos;t added a Venmo username. Ask in chat.</p>
+                    <p className="text-sm text-muted">{booker?.first_name} hasn&apos;t added how to pay them. Ask in chat.</p>
                   )}
                   <form action={markPaid}>
                     <input type="hidden" name="group_id" value={id} />

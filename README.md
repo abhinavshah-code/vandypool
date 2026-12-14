@@ -15,12 +15,12 @@ except text messages.
 | 3 | Matching, the matches screen, and gender / class-year filters that work both ways | `src/app/trips/[id]/`, `src/lib/matching.ts` |
 | 4 | Ride group page: members, live group chat, "I'm here", leave group, hand off booking | `src/app/groups/[id]/` |
 | 5 | "Check Uber" / "Check Lyft" buttons; the booker enters quotes; cheapest per person shown | `src/app/groups/[id]/price-check.tsx`, `src/lib/deeplinks.ts` |
-| 6 | Receipt photo upload, exact fare split, "Pay on Venmo" button, flag a receipt | `src/app/groups/[id]/receipt-upload.tsx` |
+| 6 | Receipt photo upload, exact fare split, pay-back button (Venmo, Zelle or Cash App), flag a receipt | `src/app/groups/[id]/receipt-upload.tsx` |
 | 7 | Email and text alerts: new match, someone joins or leaves, 2-hour reminder, payment reminder | `src/lib/notify.ts`, `src/app/api/cron/reminders/` |
 | 8 | Report / block, and a share-trip link for a friend or parent | `src/app/groups/[id]/report/`, `src/app/share/` |
 
 The database rules (who can see what) live in `supabase/migrations/`, one file per step.
-Phone numbers and Venmo usernames are only shown to your group once it locks, 2 hours
+Phone numbers and payment handles are only shown to your group once it locks, 2 hours
 before leaving. Gender is never shown to anyone.
 
 ## How matching works
